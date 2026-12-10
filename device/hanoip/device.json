@@ -1,0 +1,34 @@
+{
+  "project": "iHanoip",
+  "target": {
+    "manufacturer": "Motorola",
+    "model": "Moto G60",
+    "model_number": "XT2135-2",
+    "codename": "hanoip",
+    "platform": "Qualcomm",
+    "board_platform": "sm6150",
+    "reported_soc": "SM7150",
+    "gpu": "Adreno 618",
+    "stock_os": "Android 12"
+  },
+  "goal": {
+    "os": "iOS 27",
+    "kernel": "Darwin 27",
+    "kernel_source": "Apple XNU"
+  },
+  "status": {
+    "kernel_ported": false,
+    "device_booted": false,
+    "drivers_ported": false,
+    "hardware_testing": false
+  },
+  "safety": {
+    "preserve_stock_android": true,
+    "initial_device_inspection": "read-only",
+    "no_unreviewed_partition_writes": true
+  },
+  "notes": [
+    "Hardware information is preliminary and must be verified before implementation.",
+    "This file records the target and project goals; it does not claim that Darwin 27 or iOS 27 currently runs on this device."
+  ]
+}
