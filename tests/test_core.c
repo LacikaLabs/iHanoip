@@ -4,6 +4,7 @@
 #include "../drivers/gpu/adreno/a618/ih_adreno618.h"
 #include "../drivers/display/ih_display.h"
 #include "../drivers/input/touch/ih_touch.h"
+#include "../drivers/network/wifi/ih_wifi.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -35,6 +36,29 @@ static ih_touch_status_t mock_touch_report(void *context, const ih_touch_event_t
     return IH_TOUCH_OK;
 }
 
+static ih_wifi_status_t mock_wifi_scan(void *context)
+{
+    ++*(unsigned *)context;
+    return IH_WIFI_OK;
+}
+
+static ih_wifi_status_t mock_wifi_connect(void *context, const ih_wifi_ssid_t *ssid,
+                                          ih_wifi_security_t security,
+                                          const uint8_t *credential, size_t length)
+{
+    ++*(unsigned *)context;
+    assert(ssid->length == 4u);
+    assert(security == IH_WIFI_SECURITY_WPA2_PERSONAL);
+    assert(credential != NULL && length == 8u);
+    return IH_WIFI_OK;
+}
+
+static ih_wifi_status_t mock_wifi_disconnect(void *context)
+{
+    ++*(unsigned *)context;
+    return IH_WIFI_OK;
+}
+
 int main(void)
 {
     ih_memory_range_t a = { 0x1000u, 0x1000u };
@@ -55,6 +79,13 @@ int main(void)
     ih_touch_target_info_t touch_info;
     ih_touch_event_t touch_event = { 0u, 120u, 240u, 50u, IH_TOUCH_DOWN };
     unsigned touch_calls = 0u;
+    ih_wifi_device_t wifi;
+    ih_wifi_target_info_t wifi_info;
+    ih_wifi_backend_t wifi_backend;
+    ih_wifi_scan_result_t scan_result;
+    ih_wifi_ssid_t ssid = { { 'T', 'e', 's', 't' }, 4u };
+    const uint8_t credential[8] = { 't','e','s','t','p','a','s','s' };
+    unsigned wifi_calls = 0u;
 
     assert(ih_memory_range_is_valid(a));
     assert(ih_memory_ranges_overlap(a, b));
@@ -103,6 +134,29 @@ int main(void)
     assert(ih_touch_process(&touch, &touch_event, mock_touch_report, &touch_calls) == IH_TOUCH_CONTACT_NOT_ACTIVE);
     touch_event.id = 10u;
     assert(ih_touch_process(&touch, &touch_event, mock_touch_report, &touch_calls) == IH_TOUCH_INVALID_CONTACT);
+
+    wifi_info = ih_wifi_get_target_info();
+    assert(!wifi_info.hardware_detected && !wifi_info.firmware_available);
+    assert(ih_wifi_init(&wifi) == IH_WIFI_OK);
+    wifi_backend.context = &wifi_calls;
+    wifi_backend.start_scan = mock_wifi_scan;
+    wifi_backend.connect = mock_wifi_connect;
+    wifi_backend.disconnect = mock_wifi_disconnect;
+    assert(ih_wifi_begin_scan(&wifi, &wifi_backend) == IH_WIFI_OK);
+    memset(&scan_result, 0, sizeof(scan_result));
+    scan_result.ssid = ssid;
+    scan_result.signal_dbm = -45;
+    scan_result.channel = 6u;
+    scan_result.security = IH_WIFI_SECURITY_WPA2_PERSONAL;
+    assert(ih_wifi_add_scan_result(&wifi, &scan_result) == IH_WIFI_OK);
+    assert(wifi.result_count == 1u);
+    assert(ih_wifi_finish_scan(&wifi) == IH_WIFI_OK);
+    assert(ih_wifi_connect(&wifi, &wifi_backend, &ssid, IH_WIFI_SECURITY_WPA2_PERSONAL,
+                           credential, sizeof(credential)) == IH_WIFI_OK);
+    assert(ih_wifi_mark_connected(&wifi) == IH_WIFI_OK);
+    assert(ih_wifi_disconnect(&wifi, &wifi_backend) == IH_WIFI_OK);
+    assert(wifi.state == IH_WIFI_STATE_IDLE);
+    assert(wifi_calls == 3u);
     puts("iHanoip core tests: PASS");
     return 0;
 }
