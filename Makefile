@@ -3,7 +3,7 @@ CC ?= clang
 CFLAGS ?= -std=c11 -Wall -Wextra -Werror -pedantic -O2
 MAKE ?= make
 HOST_TEST := build/host/test_core
-CORE_SOURCES := kernel/core/ih_memory.c boot/ih_boot.c drivers/core/ih_driver.c drivers/display/ih_display.c drivers/gpu/adreno/a618/ih_adreno618.c tests/test_core.c
+CORE_SOURCES := kernel/core/ih_memory.c boot/ih_boot.c drivers/core/ih_driver.c drivers/display/ih_display.c drivers/input/touch/ih_touch.c drivers/gpu/adreno/a618/ih_adreno618.c tests/test_core.c
 
 .PHONY: all check test gpu clean
 all: check test gpu
