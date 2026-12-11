@@ -1,0 +1,22 @@
+name: Host tests
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install compilers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang make python3
+      - name: Run device checks and C/C++ tests
+        run: |
+          make check
+          make test CC=clang CXX=clang++
