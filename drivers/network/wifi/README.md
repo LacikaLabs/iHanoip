@@ -48,34 +48,50 @@ interrupts, power resources, and network-stack attachment.
 
 ## Runtime verification: Moto G60 read-only inspection
 
-A Magisk-rooted read-only inspection was run on a Moto G60 reporting
+Magisk-rooted read-only inspection on a Moto G60 reported
 `ro.product.device=hanoip` and `ro.board.platform=sm6150`. It confirmed:
 
 - `/sys/devices/platform/soc/18800000.qcom,icnss/of_node/compatible`
   returns `qcom,icnss`.
 - `/sys/bus/platform/drivers/icnss/` contains the platform device
   `18800000.qcom,icnss`, linked into the device tree.
+- `/sys/class/net/wlan0/device` resolves to
+  `/sys/devices/platform/soc/18800000.qcom,icnss`.
+- `/sys/class/net/wlan0/device/driver` resolves to
+  `/sys/bus/platform/drivers/icnss`. This directly confirms that the
+  Android WLAN network interface is associated with the ICNSS platform device.
 - `/proc/modules` lists a loaded module named `wlan`.
 - `/vendor/lib/modules/qca_cld3_wlan.ko` exists (reported size
   13,043,065 bytes).
+- The ICNSS device-tree node reports `reg-names` entries
+  `membase`, `smmu_iova_base`, and `smmu_iova_ipa`.
+- The ICNSS node exposes an `interrupts` property. Its raw cells were
+  inspected, but the interrupt-controller binding and parent cell format have
+  not yet been decoded; no IRQ numbers or handler assignments are inferred.
 - The SLIMbus child path
-  `62e40000.slim: wcn3990` (device directory name
-  `62e40000.slim:wcn3990`) reports compatible
+  `62e40000.slim:wcn3990` reports compatible
   `qcom,btfmslim_slave`.
 
 Interpretation and limits:
 
-- Runtime ICNSS presence and the loaded `wlan` module are confirmed.
+- Runtime ICNSS presence and the WLAN interface's ICNSS association are
+  confirmed.
 - The CLD3 module file is present, but the inspection does not independently
   prove that the loaded `wlan` module was loaded from that exact file.
 - The SLIMbus compatible `qcom,btfmslim_slave` identifies that inspected node
   as a Bluetooth-related SLIMbus function; it is not evidence that WLAN itself
   uses that node or transport.
+- The raw `reg` and `interrupts` properties have not been decoded against
+  the handset's complete device-tree cell and interrupt-controller metadata.
+  Their numeric dumps must not be treated as physical addresses or IRQ numbers.
+- A search for WLAN/QCA-related filenames under `/vendor/firmware` to depth
+  three returned no matches. This does not establish that firmware is absent:
+  Android may store it in another vendor partition, firmware mount, or path.
 - This inspection does not independently identify the WLAN silicon revision,
   firmware version, WLAN bus/transport, MMIO layout, or DMA/interrupt resources.
 - Therefore `runtime_verified` for the complete WCN3990 WLAN hardware profile
-  remains false. Further read-only inspection of the ICNSS node's properties,
-  WLAN network-device parent, firmware inventory, and kernel logs is required.
+  remains false. Further read-only inspection of device-tree metadata and
+  firmware mounts is required.
 
 No partitions, firmware, device-tree nodes, kernel modules, or hardware state
 were modified during this inspection.
