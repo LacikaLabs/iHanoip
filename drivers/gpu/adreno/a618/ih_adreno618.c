@@ -3,7 +3,7 @@
 ih_adreno_profile_t ih_adreno618_get_target_profile(void)
 {
     ih_adreno_profile_t profile = {
-        .name = "Qualcomm Adreno 618",
+        .marketing_name = "Qualcomm Adreno 618",
         .compatible = "qcom,kgsl-3d0",
         .platform_device = "5000000.qcom,kgsl-3d0",
         .gpu_model = "Adreno618v1",
