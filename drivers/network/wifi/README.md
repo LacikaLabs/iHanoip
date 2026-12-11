@@ -63,3 +63,22 @@ device-tree resource parsing, the verified WCN3990 transport, firmware
 coordination, DMA/Copy Engine handling, interrupts, and network-stack attachment
 remain unimplemented. The profile therefore continues to report
 `xnu_backend_implemented = false`.
+
+
+## Initial XNU IOKit provider shell
+
+The `qualcomm/wcn3990/xnu/` directory now contains
+`IHWCN3990IOService.hpp/.cpp`, an XNU C++ `IOService` subclass. Its start
+path checks whether the matched provider publishes at least one memory range
+and an interrupt source, using IOKit provider APIs. It does not map memory,
+read or write registers, enable power, request firmware, or start transport.
+
+The exact ICNSS device-tree compatible string and the meaning/order of its
+memory and interrupt resources still need confirmation from the XT2135-2
+device tree. Therefore no matching personality/Info.plist is enabled yet.
+This avoids attaching a generic driver to the wrong service or assuming that
+resource index zero is a particular hardware block.
+
+The IOKit C++ source is intentionally excluded from the portable host Makefile;
+it requires the matching XNU kernel headers and build environment. It has not
+yet been compiled against the target XNU tree or tested on hardware.
