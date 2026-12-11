@@ -24,4 +24,4 @@ jobs:
           git -C xnu checkout --detach FETCH_HEAD
       - name: Syntax-check IOKit C++ sources
         run: |
-          CXX=clang++ tools/compile_wcn3990_iokit.sh "$GITHUB_WORKSPACE/xnu"
+          CXX=clang++ bash tools/compile_wcn3990_iokit.sh "$GITHUB_WORKSPACE/xnu"
