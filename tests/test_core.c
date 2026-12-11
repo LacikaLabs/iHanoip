@@ -61,7 +61,6 @@ static ih_wifi_status_t mock_wifi_disconnect(void *context)
     return IH_WIFI_OK;
 }
 
-
 typedef struct {
     unsigned power_on;
     unsigned firmware_start;
@@ -142,9 +141,21 @@ int main(void)
     assert(ih_driver_count() == 1u);
     assert(ih_driver_find("display") != NULL);
     assert(ih_driver_find("audio") == NULL);
+
     gpu = ih_adreno618_get_target_profile();
     assert(strcmp(gpu.marketing_name, "Qualcomm Adreno 618") == 0);
-    assert(!gpu.hardware_detected);
+    assert(strcmp(gpu.gpu_model, "Adreno618v1") == 0);
+    assert(strcmp(gpu.compatible, "qcom,kgsl-3d0") == 0);
+    assert(strcmp(gpu.platform_device, "5000000.qcom,kgsl-3d0") == 0);
+    assert(strcmp(gpu.gmu_compatible, "qcom,gpu-gmu") == 0);
+    assert(strcmp(gpu.iommu_compatible, "qcom,kgsl-smmu-v2") == 0);
+    assert(strcmp(gpu.resource_names[0], "kgsl_3d0_reg_memory") == 0);
+    assert(strcmp(gpu.resource_names[3], "qfprom_memory") == 0);
+    assert(gpu.minimum_frequency_hz == 180000000u);
+    assert(gpu.maximum_frequency_hz == 800000000u);
+    assert(gpu.hardware_detected && gpu.device_tree_node_enabled);
+    assert(gpu.kgsl_driver_bound && gpu.gmu_present && gpu.iommu_present);
+    assert(!gpu.command_submission_available && !gpu.xnu_backend_implemented);
 
     panel = ih_display_get_target_panel();
     assert(!panel.hardware_detected);
