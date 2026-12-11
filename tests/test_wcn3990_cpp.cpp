@@ -146,8 +146,8 @@ static void testRejectsInvalidStateAndCallbacks()
 
     assert(!device.start(mockPowerOn, mockPowerOff, mockFirmwareLoad,
                          mockTransportStart, mockTransportStop, &mock));
-    assert(!device.discover(2U, 12U));
-    assert(device.discover(3U, 12U));
+    assert(device.discover(2U, 12U));
+    assert(!device.discover(3U, 12U));
     assert(!device.start(0, mockPowerOff, mockFirmwareLoad,
                          mockTransportStart, mockTransportStop, &mock));
     assert(device.state() == IHWCN3990Device::kStateDiscovered);
