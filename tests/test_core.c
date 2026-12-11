@@ -6,6 +6,7 @@
 #include "../drivers/input/touch/ih_touch.h"
 #include "../drivers/network/wifi/ih_wifi.h"
 #include "../drivers/network/wifi/qualcomm/wcn3990/ih_wcn3990.h"
+#include "../drivers/network/wifi/qualcomm/wcn3990/ih_wcn3990_xnu.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -60,6 +61,42 @@ static ih_wifi_status_t mock_wifi_disconnect(void *context)
     return IH_WIFI_OK;
 }
 
+typedef struct {
+    unsigned power_on;
+    unsigned firmware_start;
+    unsigned transport_start;
+    unsigned transport_stop;
+    unsigned power_off;
+} ih_wcn3990_xnu_mock_t;
+
+static ih_wcn3990_xnu_status_t mock_wcn3990_power_on(void *context)
+{
+    ++((ih_wcn3990_xnu_mock_t *)context)->power_on;
+    return IH_WCN3990_XNU_OK;
+}
+
+static ih_wcn3990_xnu_status_t mock_wcn3990_firmware_start(void *context)
+{
+    ++((ih_wcn3990_xnu_mock_t *)context)->firmware_start;
+    return IH_WCN3990_XNU_OK;
+}
+
+static ih_wcn3990_xnu_status_t mock_wcn3990_transport_start(void *context)
+{
+    ++((ih_wcn3990_xnu_mock_t *)context)->transport_start;
+    return IH_WCN3990_XNU_OK;
+}
+
+static void mock_wcn3990_transport_stop(void *context)
+{
+    ++((ih_wcn3990_xnu_mock_t *)context)->transport_stop;
+}
+
+static void mock_wcn3990_power_off(void *context)
+{
+    ++((ih_wcn3990_xnu_mock_t *)context)->power_off;
+}
+
 int main(void)
 {
     ih_memory_range_t a = { 0x1000u, 0x1000u };
@@ -88,6 +125,9 @@ int main(void)
     ih_wifi_ssid_t ssid = { { 'T', 'e', 's', 't' }, 4u };
     const uint8_t credential[8] = { 't','e','s','t','p','a','s','s' };
     unsigned wifi_calls = 0u;
+    ih_wcn3990_xnu_device_t xnu_wifi;
+    ih_wcn3990_xnu_ops_t xnu_ops;
+    ih_wcn3990_xnu_mock_t xnu_mock = { 0u, 0u, 0u, 0u, 0u };
 
     assert(ih_memory_range_is_valid(a));
     assert(ih_memory_ranges_overlap(a, b));
@@ -101,9 +141,21 @@ int main(void)
     assert(ih_driver_count() == 1u);
     assert(ih_driver_find("display") != NULL);
     assert(ih_driver_find("audio") == NULL);
+
     gpu = ih_adreno618_get_target_profile();
     assert(strcmp(gpu.marketing_name, "Qualcomm Adreno 618") == 0);
-    assert(!gpu.hardware_detected);
+    assert(strcmp(gpu.gpu_model, "Adreno618v1") == 0);
+    assert(strcmp(gpu.compatible, "qcom,kgsl-3d0") == 0);
+    assert(strcmp(gpu.platform_device, "5000000.qcom,kgsl-3d0") == 0);
+    assert(strcmp(gpu.gmu_compatible, "qcom,gpu-gmu") == 0);
+    assert(strcmp(gpu.iommu_compatible, "qcom,kgsl-smmu-v2") == 0);
+    assert(strcmp(gpu.resource_names[0], "kgsl_3d0_reg_memory") == 0);
+    assert(strcmp(gpu.resource_names[3], "qfprom_memory") == 0);
+    assert(gpu.minimum_frequency_hz == 180000000u);
+    assert(gpu.maximum_frequency_hz == 800000000u);
+    assert(gpu.hardware_detected && gpu.device_tree_node_enabled);
+    assert(gpu.kgsl_driver_bound && gpu.gmu_present && gpu.iommu_present);
+    assert(!gpu.command_submission_available && !gpu.xnu_backend_implemented);
 
     panel = ih_display_get_target_panel();
     assert(!panel.hardware_detected);
@@ -165,6 +217,25 @@ int main(void)
     assert(ih_wifi_disconnect(&wifi, &wifi_backend) == IH_WIFI_OK);
     assert(wifi.state == IH_WIFI_STATE_IDLE);
     assert(wifi_calls == 3u);
+
+    xnu_ops.context = &xnu_mock;
+    xnu_ops.power_on = mock_wcn3990_power_on;
+    xnu_ops.firmware_start = mock_wcn3990_firmware_start;
+    xnu_ops.transport_start = mock_wcn3990_transport_start;
+    xnu_ops.transport_stop = mock_wcn3990_transport_stop;
+    xnu_ops.power_off = mock_wcn3990_power_off;
+    assert(ih_wcn3990_xnu_init(&xnu_wifi, &xnu_ops) == IH_WCN3990_XNU_OK);
+    assert(ih_wcn3990_xnu_probe(&xnu_wifi) == IH_WCN3990_XNU_OK);
+    assert(ih_wcn3990_xnu_start(&xnu_wifi) == IH_WCN3990_XNU_OK);
+    assert(xnu_wifi.state == IH_WCN3990_XNU_RUNNING);
+    assert(ih_wcn3990_xnu_stop(&xnu_wifi) == IH_WCN3990_XNU_OK);
+    assert(xnu_wifi.state == IH_WCN3990_XNU_DISCOVERED);
+    assert(xnu_mock.power_on == 1u);
+    assert(xnu_mock.firmware_start == 1u);
+    assert(xnu_mock.transport_start == 1u);
+    assert(xnu_mock.transport_stop == 1u);
+    assert(xnu_mock.power_off == 1u);
+
     puts("iHanoip core tests: PASS");
     return 0;
 }

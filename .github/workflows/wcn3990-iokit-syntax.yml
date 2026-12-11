@@ -1,0 +1,27 @@
+name: WCN3990 IOKit syntax check
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+
+jobs:
+  iokit-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out iHanoip
+        uses: actions/checkout@v4
+      - name: Install Clang
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang git
+      - name: Fetch the pinned XNU source
+        run: |
+          git init xnu
+          git -C xnu remote add origin https://github.com/apple-oss-distributions/xnu.git
+          git -C xnu fetch --depth=1 origin ac9718fb1af618d5ce8678d0dc6e8a58f252216f
+          git -C xnu checkout --detach FETCH_HEAD
+      - name: Syntax-check IOKit C++ sources
+        run: |
+          CXX=clang++ bash tools/compile_wcn3990_iokit.sh "$GITHUB_WORKSPACE/xnu"
