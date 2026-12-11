@@ -47,3 +47,19 @@ inventory.
 Compare the device's read-only WLAN-related properties, loaded modules,
 sysfs device identifiers and firmware inventory with this source-tree profile.
 Do not write to partitions or replace stock firmware during identification.
+
+
+## XNU lifecycle foundation
+
+The WCN3990 directory now contains a portable C lifecycle contract in
+`qualcomm/wcn3990/ih_wcn3990_xnu.h` and its implementation in
+`qualcomm/wcn3990/ih_wcn3990_xnu.c`. It models discovery, power-up,
+firmware-start, transport-start, shutdown and rollback through injected
+platform callbacks. The host test suite exercises the successful lifecycle.
+
+This is an initial XNU integration seam, **not yet a loadable IOKit driver**.
+The callbacks are not connected to Moto G60 hardware. IOKit provider matching,
+device-tree resource parsing, the verified WCN3990 transport, firmware
+coordination, DMA/Copy Engine handling, interrupts, and network-stack attachment
+remain unimplemented. The profile therefore continues to report
+`xnu_backend_implemented = false`.
