@@ -1,27 +1,49 @@
-# Wi-Fi driver foundation
+# Qualcomm WCN3990 Wi-Fi target
 
-This module defines a bounded Wi-Fi control API, scan-result representation,
-and connection state machine. Credentials are passed to the backend for the
-duration of a connect request and are not copied into the device state or
-scan-result table.
+## Identification result
 
-## Moto G60 hardware status
+The hanoip source stack points to the **Qualcomm WCN3990 connectivity family**.
+This is a source-tree identification, not a live silicon probe of this individual
+XT2135-2 handset.
 
-The exact WLAN chipset, bus interface, firmware files, calibration data and
-regulatory configuration have not been verified for this XT2135-2 target.
-The target descriptor therefore reports hardware and firmware as unavailable.
-This module does not scan radio channels or connect to networks by itself.
+Evidence used:
 
-## Hardware integration
+- The SM6150/SDM Magpie device-tree source defines a Bluetooth node named
+  `bt_wcn3990` with `compatible = "qca,wcn3990"`.
+- The same SM6150 common board configuration selects
+  `BOARD_WLAN_DEVICE := qcwcn` and `WIFI_DRIVER_DEFAULT := qca_cld3`.
+- Its kernel configuration enables `CONFIG_QCA_CLD_WLAN=m` and
+  `CONFIG_ICNSS=y`.
+- The device-tree ICNSS node provides WLAN MSA memory, Copy Engine interrupts,
+  power supplies and WLAN SMP2P crash notifications.
+- The common tree includes `WCNSS_qcom_cfg.ini` for WLAN configuration.
 
-1. Identify the WLAN device from the matching hanoip device tree and a
-   read-only inventory of the running stock system.
-2. Verify the supported bus, firmware and calibration dependencies.
-3. Implement a chipset-specific backend that conforms to this API.
-4. Connect scan results and association state to the operating-system network
-   stack, including regulatory-domain and security handling.
-5. Test on hardware only after firmware provenance and regulatory behavior
-   are understood.
+Together, these point to a Qualcomm WCN3990-class combo connectivity device
+using the Qualcomm CLD3 WLAN software stack and ICNSS platform integration.
+The WCN3990 identity is strongly supported by the matching SoC tree, but should
+still be checked against the running XT2135-2 device before enabling hardware.
 
-No chipset register addresses, firmware paths or calibration values are
-assumed by this generic layer.
+## Driver architecture
+
+- Chip family: Qualcomm WCN3990
+- WLAN software stack in the Android reference tree: QCA CLD3
+- Linux module alias: `qca_cld3_wlan.ko` (the common build aliases it as
+  `wlan.ko`)
+- Platform support: ICNSS
+- Firmware/calibration: device-vendor supplied; exact runtime files and versions
+  are not yet inventoried for this build.
+- iHanoip native XNU backend: not implemented.
+
+The Linux QCA CLD3 driver is not an XNU driver and cannot be dropped into XNU
+unchanged. The next implementation work is an IOKit/DriverKit-style transport
+and power-management design, followed by firmware loading, QMI/ICNSS-equivalent
+subsystem coordination, Copy Engine/DMA handling, interrupts, and integration
+with the network stack. No bus type, register map, firmware filename, or power
+sequence is assumed until confirmed from the matching device tree and runtime
+inventory.
+
+## Runtime verification still needed
+
+Compare the device's read-only WLAN-related properties, loaded modules,
+sysfs device identifiers and firmware inventory with this source-tree profile.
+Do not write to partitions or replace stock firmware during identification.
