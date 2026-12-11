@@ -5,6 +5,7 @@
 #include "../drivers/display/ih_display.h"
 #include "../drivers/input/touch/ih_touch.h"
 #include "../drivers/network/wifi/ih_wifi.h"
+#include "../drivers/network/wifi/qualcomm/wcn3990/ih_wcn3990.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -81,6 +82,7 @@ int main(void)
     unsigned touch_calls = 0u;
     ih_wifi_device_t wifi;
     ih_wifi_target_info_t wifi_info;
+    ih_wcn3990_profile_t wifi_chip;
     ih_wifi_backend_t wifi_backend;
     ih_wifi_scan_result_t scan_result;
     ih_wifi_ssid_t ssid = { { 'T', 'e', 's', 't' }, 4u };
@@ -136,7 +138,13 @@ int main(void)
     assert(ih_touch_process(&touch, &touch_event, mock_touch_report, &touch_calls) == IH_TOUCH_INVALID_CONTACT);
 
     wifi_info = ih_wifi_get_target_info();
+    wifi_chip = ih_wcn3990_get_profile();
+    assert(strcmp(wifi_info.chipset_name, "Qualcomm WCN3990 (device-tree identified)") == 0);
     assert(!wifi_info.hardware_detected && !wifi_info.firmware_available);
+    assert(strcmp(wifi_chip.chipset, "Qualcomm WCN3990") == 0);
+    assert(strcmp(wifi_chip.wlan_stack, "QCA CLD3") == 0);
+    assert(strcmp(wifi_chip.platform_layer, "Qualcomm ICNSS") == 0);
+    assert(!wifi_chip.runtime_verified && !wifi_chip.xnu_backend_implemented);
     assert(ih_wifi_init(&wifi) == IH_WIFI_OK);
     wifi_backend.context = &wifi_calls;
     wifi_backend.start_scan = mock_wifi_scan;
