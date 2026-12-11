@@ -44,7 +44,12 @@ fi
 
 echo "Checking WCN3990 IOKit C++ sources against:"
 echo "  $XNU_ROOT"
+# This is a Linux-hosted header/syntax smoke test, not a target XNU kernel build.
+# XNU's bsd/sys/cdefs.h can shadow glibc's sys/cdefs.h when Linux libc headers
+# are pulled in transitively. Define glibc's exception annotation macros so
+# those host declarations remain parseable; this does not emulate kernel APIs.
 "$CXX" -std=gnu++11 -fno-exceptions -fno-rtti -fsyntax-only \
+    -D__THROW= -D__THROWNL= \
     -DKERNEL -DKERNEL_PRIVATE -DXNU_KERNEL_PRIVATE=1 \
     -Wall -Wextra \
     "${INCLUDES[@]}" \
