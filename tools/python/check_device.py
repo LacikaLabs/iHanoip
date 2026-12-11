@@ -17,8 +17,11 @@ def main() -> int:
         print(f"Invalid device profile: {exc}")
         return 1
 
+    target = data.get("target", {})
     print(f"Loaded device profile: {PROFILE}")
-    print(f"Device: {data.get('name', 'unnamed')}")
+    print(f"Device: {target.get('manufacturer', 'Unknown')} {target.get('model', 'Unknown')}")
+    print(f"Codename: {target.get('codename', 'Unknown')}")
+    print(f"GPU target: {target.get('gpu', 'Unspecified')}")
     print("Validation: JSON syntax OK (hardware support is not implied)")
     return 0
 
