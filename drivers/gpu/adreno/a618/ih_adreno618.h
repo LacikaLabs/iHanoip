@@ -7,7 +7,7 @@
 #define IH_ADRENO618_RESOURCE_COUNT 4u
 
 typedef struct {
-    const char *name;
+    const char *marketing_name;
     const char *compatible;
     const char *platform_device;
     const char *gpu_model;
