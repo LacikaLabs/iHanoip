@@ -2,7 +2,7 @@
 
 #include <IOKit/IOLib.h>
 #include <libkern/c++/OSData.h>
-#include <string.h>
+#include <libkern/libkern.h>
 
 #define IH_WCN3990_EXPECTED_CE_INTERRUPTS 12U
 
