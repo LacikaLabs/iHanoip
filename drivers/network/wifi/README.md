@@ -46,6 +46,40 @@ is assumed until confirmed. The future backend must account for ICNSS/QMI
 subsystem coordination, WLAN MSA, SMMU/IOMMU, Copy Engine/DMA handling,
 interrupts, power resources, and network-stack attachment.
 
+## Runtime verification: Moto G60 read-only inspection
+
+A Magisk-rooted read-only inspection was run on a Moto G60 reporting
+`ro.product.device=hanoip` and `ro.board.platform=sm6150`. It confirmed:
+
+- `/sys/devices/platform/soc/18800000.qcom,icnss/of_node/compatible`
+  returns `qcom,icnss`.
+- `/sys/bus/platform/drivers/icnss/` contains the platform device
+  `18800000.qcom,icnss`, linked into the device tree.
+- `/proc/modules` lists a loaded module named `wlan`.
+- `/vendor/lib/modules/qca_cld3_wlan.ko` exists (reported size
+  13,043,065 bytes).
+- The SLIMbus child path
+  `62e40000.slim: wcn3990` (device directory name
+  `62e40000.slim:wcn3990`) reports compatible
+  `qcom,btfmslim_slave`.
+
+Interpretation and limits:
+
+- Runtime ICNSS presence and the loaded `wlan` module are confirmed.
+- The CLD3 module file is present, but the inspection does not independently
+  prove that the loaded `wlan` module was loaded from that exact file.
+- The SLIMbus compatible `qcom,btfmslim_slave` identifies that inspected node
+  as a Bluetooth-related SLIMbus function; it is not evidence that WLAN itself
+  uses that node or transport.
+- This inspection does not independently identify the WLAN silicon revision,
+  firmware version, WLAN bus/transport, MMIO layout, or DMA/interrupt resources.
+- Therefore `runtime_verified` for the complete WCN3990 WLAN hardware profile
+  remains false. Further read-only inspection of the ICNSS node's properties,
+  WLAN network-device parent, firmware inventory, and kernel logs is required.
+
+No partitions, firmware, device-tree nodes, kernel modules, or hardware state
+were modified during this inspection.
+
 ## Runtime verification still needed
 
 Compare the device's read-only WLAN-related properties, loaded modules,
