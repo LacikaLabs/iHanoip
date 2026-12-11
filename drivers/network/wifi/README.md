@@ -18,33 +18,32 @@ Evidence used:
   power supplies and WLAN SMP2P crash notifications.
 - The common tree includes `WCNSS_qcom_cfg.ini` for WLAN configuration.
 
-Together, these point to a Qualcomm WCN3990-class combo connectivity device
-using the Qualcomm CLD3 WLAN software stack and ICNSS platform integration.
-The WCN3990 identity is strongly supported by the matching SoC tree, but should
-still be checked against the running XT2135-2 device before enabling hardware.
+Together, these point to a Qualcomm WCN3990-class connectivity device using
+the Qualcomm CLD3 WLAN software stack and ICNSS platform integration. The
+WCN3990 identity is strongly supported by the matching SoC tree, but should
+not be treated as a complete live silicon identification.
 
 ## Driver architecture
 
-- Chip family: Qualcomm WCN3990
+- Chip family: Qualcomm WCN3990-class target (source-tree evidence)
 - WLAN software stack in the Android reference tree: QCA CLD3
-- Linux module alias: `qca_cld3_wlan.ko` (the common build aliases it as
-  `wlan.ko`)
-- Platform support: ICNSS
-- Firmware/calibration: device-vendor supplied; exact runtime files and versions
-  are not yet inventoried for this build.
+- Linux module file: `/vendor/lib/modules/qca_cld3_wlan.ko`
+- Loaded module name observed at runtime: `wlan`
+- Platform integration: Qualcomm ICNSS
+- Firmware/calibration: device-vendor supplied; runtime inventory is incomplete.
 - iHanoip native XNU hardware backend: not implemented.
 
 The Linux QCA CLD3 driver is not an XNU driver and cannot be dropped into XNU
-unchanged. The XNU-side C++ implementation is being separated into provider,
+unchanged. The XNU-side C++ implementation is separated into provider,
 device coordination, memory-resource validation, interrupt-resource
-validation, firmware lifecycle, and transport lifecycle components. The
-board-specific hardware operations still require confirmation from the
-XT2135-2 device tree and runtime inventory.
+validation, firmware lifecycle, and transport lifecycle components. Actual
+board-specific hardware operations still require confirmed device-tree and
+runtime details.
 
-No bus protocol, register map, firmware filename, DMA layout, or power sequence
-is assumed until confirmed. The future backend must account for ICNSS/QMI
-subsystem coordination, WLAN MSA, SMMU/IOMMU, Copy Engine/DMA handling,
-interrupts, power resources, and network-stack attachment.
+No bus protocol, register map, firmware filename, DMA layout, interrupt number,
+or power sequence is assumed until confirmed. The future backend must account
+for ICNSS/QMI subsystem coordination, WLAN MSA, SMMU/IOMMU, Copy Engine/DMA
+handling, interrupts, power resources, and network-stack attachment.
 
 ## Runtime verification: Moto G60 read-only inspection
 
@@ -54,7 +53,7 @@ Magisk-rooted read-only inspection on a Moto G60 reported
 - `/sys/devices/platform/soc/18800000.qcom,icnss/of_node/compatible`
   returns `qcom,icnss`.
 - `/sys/bus/platform/drivers/icnss/` contains the platform device
-  `18800000.qcom,icnss`, linked into the device tree.
+  `18800000.qcom,icnss`.
 - `/sys/class/net/wlan0/device` resolves to
   `/sys/devices/platform/soc/18800000.qcom,icnss`.
 - `/sys/class/net/wlan0/device/driver` resolves to
@@ -62,36 +61,52 @@ Magisk-rooted read-only inspection on a Moto G60 reported
   Android WLAN network interface is associated with the ICNSS platform device.
 - `/proc/modules` lists a loaded module named `wlan`.
 - `/vendor/lib/modules/qca_cld3_wlan.ko` exists (reported size
-  13,043,065 bytes).
+  13,043,065 bytes). The inspection did not prove that the loaded module was
+  loaded from this exact file.
 - The ICNSS device-tree node reports `reg-names` entries
   `membase`, `smmu_iova_base`, and `smmu_iova_ipa`.
 - The ICNSS node exposes an `interrupts` property. Its raw cells were
   inspected, but the interrupt-controller binding and parent cell format have
   not yet been decoded; no IRQ numbers or handler assignments are inferred.
-- The SLIMbus child path
-  `62e40000.slim:wcn3990` reports compatible
-  `qcom,btfmslim_slave`.
+- The ICNSS parent node reports one address cell and one size cell. The
+  property was read as raw bytes; values have not been decoded into physical
+  addresses.
+- The SLIMbus child path `62e40000.slim:wcn3990` reports compatible
+  `qcom,btfmslim_slave`. This is a Bluetooth-related function and does not
+  establish the WLAN transport.
+
+### Firmware partition observations
+
+- `/vendor/firmware_mnt` is mounted from `/dev/block/sdf18` as read-only.
+- WLAN-related board-data filenames such as `bdwlan.102`,
+  `bdwlan.104`, and other `bdwlan.*` files were found under
+  `/vendor/firmware_mnt/image`.
+- These are candidate board-data/calibration files. The inspection did not
+  identify which file is selected by the running driver, nor verify a firmware
+  image/version.
+- An earlier search under `/vendor/firmware` returned no matching files;
+  that directory is distinct from the mounted `/vendor/firmware_mnt`.
+- No proprietary firmware or calibration files are copied into this repository.
 
 Interpretation and limits:
 
 - Runtime ICNSS presence and the WLAN interface's ICNSS association are
   confirmed.
-- The CLD3 module file is present, but the inspection does not independently
-  prove that the loaded `wlan` module was loaded from that exact file.
-- The SLIMbus compatible `qcom,btfmslim_slave` identifies that inspected node
-  as a Bluetooth-related SLIMbus function; it is not evidence that WLAN itself
-  uses that node or transport.
 - The raw `reg` and `interrupts` properties have not been decoded against
   the handset's complete device-tree cell and interrupt-controller metadata.
-  Their numeric dumps must not be treated as physical addresses or IRQ numbers.
-- A search for WLAN/QCA-related filenames under `/vendor/firmware` to depth
-  three returned no matches. This does not establish that firmware is absent:
-  Android may store it in another vendor partition, firmware mount, or path.
+  Numeric output from `od -tx4` on this little-endian device is byte-swapped
+  relative to the big-endian device-tree cells and must not be interpreted
+  directly as physical addresses or IRQ numbers.
+- The attempted sysfs lookup of
+  `/sys/bus/platform/devices/18800000.qcom,icnss/driver/module` returned
+  no such file. This does not establish that the driver is absent; the driver
+  association itself is visible through the device's `driver` symlink.
 - This inspection does not independently identify the WLAN silicon revision,
-  firmware version, WLAN bus/transport, MMIO layout, or DMA/interrupt resources.
+  exact firmware selected at runtime, WLAN bus/transport, MMIO layout, or
+  DMA/interrupt resources.
 - Therefore `runtime_verified` for the complete WCN3990 WLAN hardware profile
-  remains false. Further read-only inspection of device-tree metadata and
-  firmware mounts is required.
+  remains false. Further read-only inspection and correct device-tree decoding
+  are required.
 
 No partitions, firmware, device-tree nodes, kernel modules, or hardware state
 were modified during this inspection.
@@ -144,7 +159,5 @@ and an SMMU attachment. See the [SM6150 device-tree reference](https://android.g
 and [ICNSS binding documentation](https://android.googlesource.com/kernel/msm/+/android-7.1.0_r0.2/Documentation/devicetree/bindings/cnss/icnss.txt).
 
 These common-tree values are a reference, not proof that every resource survives
-unchanged in the XT2135-2 product DTB/overlays. The current IOKit provider shell
-checks the common-tree interrupt count but does not map resources or assume
-that the three `reg` entries are all MMIO. Verify the handset DTB before
+unchanged in the XT2135-2 product DTB/overlays. Verify the handset DTB before
 enabling the hardware backend.
