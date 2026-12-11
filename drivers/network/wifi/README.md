@@ -32,15 +32,19 @@ still be checked against the running XT2135-2 device before enabling hardware.
 - Platform support: ICNSS
 - Firmware/calibration: device-vendor supplied; exact runtime files and versions
   are not yet inventoried for this build.
-- iHanoip native XNU backend: not implemented.
+- iHanoip native XNU hardware backend: not implemented.
 
 The Linux QCA CLD3 driver is not an XNU driver and cannot be dropped into XNU
-unchanged. The next implementation work is an IOKit/DriverKit-style transport
-and power-management design, followed by firmware loading, QMI/ICNSS-equivalent
-subsystem coordination, Copy Engine/DMA handling, interrupts, and integration
-with the network stack. No bus type, register map, firmware filename, or power
-sequence is assumed until confirmed from the matching device tree and runtime
-inventory.
+unchanged. The XNU-side C++ implementation is being separated into provider,
+device coordination, memory-resource validation, interrupt-resource
+validation, firmware lifecycle, and transport lifecycle components. The
+board-specific hardware operations still require confirmation from the
+XT2135-2 device tree and runtime inventory.
+
+No bus protocol, register map, firmware filename, DMA layout, or power sequence
+is assumed until confirmed. The future backend must account for ICNSS/QMI
+subsystem coordination, WLAN MSA, SMMU/IOMMU, Copy Engine/DMA handling,
+interrupts, power resources, and network-stack attachment.
 
 ## Runtime verification still needed
 
@@ -48,43 +52,39 @@ Compare the device's read-only WLAN-related properties, loaded modules,
 sysfs device identifiers and firmware inventory with this source-tree profile.
 Do not write to partitions or replace stock firmware during identification.
 
+## Portable lifecycle foundation
 
-## XNU lifecycle foundation
+The WCN3990 directory also contains a portable C lifecycle contract in
+`ih_wcn3990_xnu.h/.c`. It models discovery, power-up, firmware-start,
+transport-start, shutdown and rollback through injected platform callbacks.
+The existing host test suite exercises that C lifecycle contract.
 
-The WCN3990 directory now contains a portable C lifecycle contract in
-`qualcomm/wcn3990/ih_wcn3990_xnu.h` and its implementation in
-`qualcomm/wcn3990/ih_wcn3990_xnu.c`. It models discovery, power-up,
-firmware-start, transport-start, shutdown and rollback through injected
-platform callbacks. The host test suite exercises the successful lifecycle.
+## XNU C++ implementation
 
-This is an initial XNU integration seam, **not yet a loadable IOKit driver**.
-The callbacks are not connected to Moto G60 hardware. IOKit provider matching,
-device-tree resource parsing, the verified WCN3990 transport, firmware
-coordination, DMA/Copy Engine handling, interrupts, and network-stack attachment
-remain unimplemented. The profile therefore continues to report
-`xnu_backend_implemented = false`.
+The `xnu/` directory now contains these C++ components:
 
+| Files | Responsibility |
+|---|---|
+| `IHWCN3990IOService.hpp/.cpp` | IOKit provider entry point and resource discovery |
+| `IHWCN3990Device.hpp/.cpp` | Coordinates discovery, power, firmware, transport and rollback |
+| `IHWCN3990Memory.hpp/.cpp` | Tracks validated provider memory ranges; does not map them |
+| `IHWCN3990Interrupts.hpp/.cpp` | Tracks validated interrupt resources; does not register handlers |
+| `IHWCN3990Firmware.hpp/.cpp` | Calls an injected firmware-loader callback; no firmware path is guessed |
+| `IHWCN3990Transport.hpp/.cpp` | Gates transport startup on validated resources and ready firmware |
 
-## Initial XNU IOKit provider shell
+The IOKit service currently discovers and validates provider resources, then
+passes their counts to the C++ device coordinator. It deliberately does not
+call the device power-up path. Firmware loading and transport startup require
+real platform callbacks, which are not connected yet. Memory mapping,
+interrupt registration, QMI/ICNSS messaging, DMA/Copy Engine operation, and
+network-stack integration are not implemented.
 
-The `qualcomm/wcn3990/xnu/` directory now contains
-`IHWCN3990IOService.hpp/.cpp`, an XNU C++ `IOService` subclass. Its start
-path checks whether the matched provider publishes at least one memory range
-and an interrupt source, using IOKit provider APIs. It does not map memory,
-read or write registers, enable power, request firmware, or start transport.
+This is source implementation, **not yet a loadable or functional Wi-Fi
+driver**. There is no enabled matching personality/Info.plist. The C++ files
+have not yet been compiled against the target XNU headers or tested on the
+Moto G60. The portable root Makefile does not build the IOKit sources.
 
-The exact ICNSS device-tree compatible string and the meaning/order of its
-memory and interrupt resources still need confirmation from the XT2135-2
-device tree. Therefore no matching personality/Info.plist is enabled yet.
-This avoids attaching a generic driver to the wrong service or assuming that
-resource index zero is a particular hardware block.
-
-The IOKit C++ source is intentionally excluded from the portable host Makefile;
-it requires the matching XNU kernel headers and build environment. It has not
-yet been compiled against the target XNU tree or tested on hardware.
-
-
-### ICNSS resource profile used by the provider shell
+## Resource-profile caveat
 
 The public SM6150 common device-tree reference describes the ICNSS node with
 compatible string `qcom,icnss`, three `reg` entries named
@@ -93,10 +93,8 @@ interrupt entries (CE0–CE11). It also describes a 1 MiB WLAN MSA allocation
 and an SMMU attachment. See the [SM6150 device-tree reference](https://android.googlesource.com/kernel/msm/+/ded135efdc590ee825627ee641f0ac673f8dc2b9/arch/arm64/boot/dts/qcom/sm6150.dtsi)
 and [ICNSS binding documentation](https://android.googlesource.com/kernel/msm/+/android-7.1.0_r0.2/Documentation/devicetree/bindings/cnss/icnss.txt).
 
-The IOKit provider now checks the `compatible` property for `qcom,icnss`,
-requires at least one provider-published memory range, and checks that twelve
-interrupt sources are published. This is validation of the IOKit provider's
-resource table only. It does not map any range or assume that the three device
-tree `reg` entries are all MMIO. The SM6150 common DTS is a reference profile,
-not proof that every value survives unchanged in the XT2135-2 product DTB;
-the exact handset DTB still needs comparison before enabling the hardware.
+These common-tree values are a reference, not proof that every resource survives
+unchanged in the XT2135-2 product DTB/overlays. The current IOKit provider shell
+checks the common-tree interrupt count but does not map resources or assume
+that the three `reg` entries are all MMIO. Verify the handset DTB before
+enabling the hardware backend.
