@@ -82,3 +82,21 @@ resource index zero is a particular hardware block.
 The IOKit C++ source is intentionally excluded from the portable host Makefile;
 it requires the matching XNU kernel headers and build environment. It has not
 yet been compiled against the target XNU tree or tested on hardware.
+
+
+### ICNSS resource profile used by the provider shell
+
+The public SM6150 common device-tree reference describes the ICNSS node with
+compatible string `qcom,icnss`, three `reg` entries named
+`membase`, `smmu_iova_base`, and `smmu_iova_ipa`, and twelve Copy Engine
+interrupt entries (CE0–CE11). It also describes a 1 MiB WLAN MSA allocation
+and an SMMU attachment. See the [SM6150 device-tree reference](https://android.googlesource.com/kernel/msm/+/ded135efdc590ee825627ee641f0ac673f8dc2b9/arch/arm64/boot/dts/qcom/sm6150.dtsi)
+and [ICNSS binding documentation](https://android.googlesource.com/kernel/msm/+/android-7.1.0_r0.2/Documentation/devicetree/bindings/cnss/icnss.txt).
+
+The IOKit provider now checks the `compatible` property for `qcom,icnss`,
+requires at least one provider-published memory range, and checks that twelve
+interrupt sources are published. This is validation of the IOKit provider's
+resource table only. It does not map any range or assume that the three device
+tree `reg` entries are all MMIO. The SM6150 common DTS is a reference profile,
+not proof that every value survives unchanged in the XT2135-2 product DTB;
+the exact handset DTB still needs comparison before enabling the hardware.
