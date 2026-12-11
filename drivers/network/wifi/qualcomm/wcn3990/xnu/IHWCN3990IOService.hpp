@@ -21,7 +21,7 @@ public:
 
 private:
     UInt32 fMemoryRangeCount;
-    int fInterruptType;
+    UInt32 fInterruptCount;
     bool fResourcesValidated;
 };
 
