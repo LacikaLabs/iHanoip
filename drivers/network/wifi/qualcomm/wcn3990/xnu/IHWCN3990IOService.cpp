@@ -71,15 +71,16 @@ IHWCN3990IOService::start(IOService *provider)
     fMemoryRangeCount = 0;
     fInterruptCount = 0;
     fResourcesValidated = false;
+    fDevice.reset();
 
     if (!IOService::start(provider)) {
         return false;
     }
 
     /*
-     * The SM6150 reference DTS describes ICNSS memory resources and twelve
-     * Copy Engine interrupt entries. Validate provider publication only;
-     * do not assume resource indexes are MMIO blocks or map them yet.
+     * The common SM6150 reference describes twelve CE interrupts. The exact
+     * XT2135-2 resource table still needs verification before any handler is
+     * registered or any resource is mapped.
      */
     fMemoryRangeCount = provider->getDeviceMemoryCount();
     if (fMemoryRangeCount == 0) {
@@ -92,7 +93,7 @@ IHWCN3990IOService::start(IOService *provider)
         int interruptType = 0;
         if (provider->getInterruptType((int)index, &interruptType) !=
             kIOReturnSuccess) {
-            IOLog("iHanoip WCN3990: ICNSS CE interrupt %u is unavailable\n",
+            IOLog("iHanoip WCN3990: ICNSS interrupt %u is unavailable\n",
                   (unsigned)index);
             fMemoryRangeCount = 0;
             fInterruptCount = 0;
@@ -102,13 +103,21 @@ IHWCN3990IOService::start(IOService *provider)
         ++fInterruptCount;
     }
 
+    if (!fDevice.discover(fMemoryRangeCount, fInterruptCount)) {
+        IOLog("iHanoip WCN3990: C++ device coordinator rejected provider resources\n");
+        fMemoryRangeCount = 0;
+        fInterruptCount = 0;
+        IOService::stop(provider);
+        return false;
+    }
+
     fResourcesValidated = true;
-    IOLog("iHanoip WCN3990: ICNSS resources found (%u memory ranges, %u CE interrupts)\n",
+    IOLog("iHanoip WCN3990: provider validated (%u memory ranges, %u interrupts)\n",
           (unsigned)fMemoryRangeCount, (unsigned)fInterruptCount);
 
     /*
-     * Power, QMI, firmware, DMA and CE programming remain disabled until
-     * their exact board-specific operations and ownership are implemented.
+     * Deliberately do not call fDevice.start(): no verified power, firmware,
+     * QMI/ICNSS, DMA, or Copy Engine backend is connected yet.
      */
     return true;
 }
@@ -116,6 +125,7 @@ IHWCN3990IOService::start(IOService *provider)
 void
 IHWCN3990IOService::stop(IOService *provider)
 {
+    fDevice.reset();
     fResourcesValidated = false;
     fMemoryRangeCount = 0;
     fInterruptCount = 0;
