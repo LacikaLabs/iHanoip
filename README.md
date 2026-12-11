@@ -5,26 +5,30 @@ Motorola Moto G60 (XT2135-2, codename hanoip).
 
 ## Project status
 
-This repository is an early development foundation. Its initial source files
-provide interfaces, metadata, and host-side checks. They do not constitute a
-bootable iOS build or a working Moto G60 port.
+This is an early, host-testable development foundation. The repository now
+contains real C implementations for memory-range validation, boot handoff
+metadata validation, a small driver registry, and an Adreno 618 target profile.
+These components are not an XNU kernel, do not access physical hardware, and
+do not make the phone boot iOS.
 
-## Main components
+## Source components
 
-- `boot/` — boot architecture documentation and future interfaces
-- `kernel/` — kernel-facing interfaces and future XNU integration
-- `drivers/` — hardware driver organization
+- `boot/` — boot handoff data structures and validation
+- `kernel/core/` — kernel foundation and memory utilities
+- `drivers/core/` — basic driver descriptor registry
+- `drivers/gpu/adreno/a618/` — Adreno 618 target profile (not a hardware driver)
 - `gpu/` — portable GPU API foundation
-- `iokit/` — future driver-service abstractions
+- `iokit/` — future driver-service integration
 - `frameworks/` — future Foundation, graphics, and Metal compatibility work
 - `app-store/` — compatibility requirements and limitations
-- `tools/` — host-side validation and development helpers
+- `tools/` — host-side validation helpers
+- `tests/` — host-side core tests
 
 ## Target hardware
 
-See [device/hanoip/device.json](device/hanoip/device.json) for the current
-device profile. The target GPU is Adreno 618; no functioning GPU driver is
-claimed.
+See [device/hanoip/device.json](device/hanoip/device.json) for the device profile.
+The target GPU is Adreno 618; hardware detection, command submission, and
+acceleration are not implemented.
 
 ## Development principles
 
@@ -34,11 +38,12 @@ claimed.
 - Separate kernel, drivers, GPU backend, frameworks, and service compatibility.
 - Do not claim hardware support until it has been implemented and tested.
 
-## Build
+## Build and test
 
-With a C compiler and LLVM-compatible archiver installed, run:
+With Python 3 and a C compiler installed, run:
 
     make
 
-This builds only the portable GPU API skeleton and validates the device JSON.
-It does not build XNU, boot the phone, or enable GPU acceleration.
+This validates the device profile, compiles and runs the portable core tests,
+and builds the GPU API skeleton. It does not build XNU, boot the phone, or
+enable GPU acceleration.
