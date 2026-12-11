@@ -5,7 +5,7 @@
 ih_wifi_target_info_t ih_wifi_get_target_info(void)
 {
     ih_wifi_target_info_t info = {
-        "Moto G60 Wi-Fi chipset (identification pending)",
+        "Qualcomm WCN3990 (device-tree identified)",
         false,
         false
     };
