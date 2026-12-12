@@ -1,0 +1,43 @@
+{
+  "codename": "hanoip",
+  "vendor": "motorola",
+  "title": "Motorola Moto G60",
+  "product": "ihanoip_hanoip",
+  "model": "XT2135-2",
+  "soc": "sm7150",
+  "board_platform": "sm6150",
+  "soc_family": "sm7xxx",
+  "gpu": "Adreno 618",
+  "cpus": 8,
+  "framebuffer": null,
+  "display": {
+    "width": 1080,
+    "height": 2460,
+    "refresh_rate_hz": 120
+  },
+  "default_defconfig": null,
+  "boot": {
+    "fastboot_product": "hanoip",
+    "header_version": null,
+    "page": null,
+    "ab": true,
+    "dynamic_partitions": null
+  },
+  "bootargs": [],
+  "apple": {
+    "name": "iPhone 11",
+    "model": "iPhone12,1",
+    "system": "iOS",
+    "build": null,
+    "target": "iOS 27 / Darwin 27 (planned; not an Apple build identifier)"
+  },
+  "verification": {
+    "device_identity": "observed",
+    "gpu": "observed",
+    "display_resolution": "device model specification; confirm against panel at runtime",
+    "framebuffer_base": "unknown",
+    "boot_header_version": "unknown",
+    "dynamic_partitions": "unknown",
+    "apple_profile": "reference metadata only"
+  }
+}
