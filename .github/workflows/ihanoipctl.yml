@@ -1,0 +1,42 @@
+name: iHanoipCtl host tests
+on:
+  push:
+    paths:
+      - "tools/iHanoipCtl/**"
+      - ".github/workflows/ihanoipctl.yml"
+  pull_request:
+    paths:
+      - "tools/iHanoipCtl/**"
+      - ".github/workflows/ihanoipctl.yml"
+  workflow_dispatch:
+
+jobs:
+  unix:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: cc -std=c11 -O2 -Wall -Wextra -Wpedantic -I tools/iHanoipCtl/include tools/iHanoipCtl/src/main.c -o ihanoipctl
+      - name: Self-test
+        run: ./ihanoipctl self-test
+      - name: Profiles
+        run: ./ihanoipctl profiles
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: mingw-w64-ucrt-x86_64-gcc
+      - name: Build and test
+        shell: msys2 {0}
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Wpedantic -I tools/iHanoipCtl/include tools/iHanoipCtl/src/main.c -o ihanoipctl.exe
+          ./ihanoipctl.exe self-test
+          ./ihanoipctl.exe profiles
