@@ -9,7 +9,7 @@ HOST_TEST := build/host/test_core
 CPP_TEST := build/host/test_device_profile
 CORE_SOURCES := kernel/core/ih_memory.c boot/ih_boot.c drivers/core/ih_driver.c drivers/display/ih_display.c drivers/input/touch/ih_touch.c drivers/network/wifi/ih_wifi.c drivers/network/wifi/qualcomm/wcn3990/ih_wcn3990.c drivers/gpu/adreno/a618/ih_adreno618.c tests/test_core.c
 
-.PHONY: all check test cpp-test objc-check llvm-ir gpu clean host-multilang
+.PHONY: all check test cpp-test objc-check llvm-ir gpu clean host-multilang xnu-check xnu-build
 all: check test host-multilang gpu
 
 check:
@@ -39,6 +39,15 @@ llvm-ir:
 	grep -q 'define' build/llvm/ih_driver_registry.ll
 
 host-multilang: cpp-test objc-check llvm-ir
+
+# Upstream Apple XNU integration. Requires an external Darwin 27 source checkout
+# and a compatible Apple SDK; this does not produce a hanoip-bootable image.
+xnu-check:
+	@test -n "$(XNU_SOURCE_DIR)" || (echo "Set XNU_SOURCE_DIR to a Darwin 27 XNU checkout" >&2; exit 2)
+	bash kernel/xnu/check-source.sh "$(XNU_SOURCE_DIR)"
+
+xnu-build:
+	XNU_SOURCE_DIR="$(XNU_SOURCE_DIR)" SDKROOT="$(SDKROOT)" JOBS="$(JOBS)" bash kernel/xnu/build.sh
 
 gpu:
 	$(MAKE) -C gpu
