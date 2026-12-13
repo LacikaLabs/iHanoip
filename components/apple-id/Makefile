@@ -13,10 +13,7 @@ all: test objc-check
 
 $(TEST_BIN): $(SOURCES)
 	mkdir -p $(BUILD_DIR)
-	$(CC) $(CFLAGS) -x c src/ih_apple_id.c src/ih_storefront.c \
-	  src/ih_account.c src/inject_store.c src/inject_mescal.m \
-	  services/ih_store_service.c services/ih_auth_service.c \
-	  tests/test_apple_id.c -o $@
+	$(CC) $(CFLAGS) -x c $(SOURCES) -o $@
 
 test: $(TEST_BIN)
 	./$(TEST_BIN)
