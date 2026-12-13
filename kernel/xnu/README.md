@@ -12,7 +12,7 @@ Use an exact, signed-off/tagged Darwin 27 XNU source release whose Git tag is
 ## Validate a checkout
 
 ```sh
-./kernel/xnu/check-source.sh "$HOME/src/xnu-13432.x"
+bash kernel/xnu/check-source.sh "$HOME/src/xnu-13432.x"
 ```
 
 The checker requires a Git checkout with an identifiable Apple XNU origin
@@ -23,7 +23,7 @@ and an exact Darwin 27 release tag. It is read-only.
 ```sh
 export XNU_SOURCE_DIR="$HOME/src/xnu-13432.x"
 export SDKROOT="/path/to/compatible/Apple.sdk"
-JOBS=4 ./kernel/xnu/build.sh
+XNU_SOURCE_DIR="$HOME/src/xnu-13432.x" SDKROOT="$SDKROOT" JOBS=4 bash kernel/xnu/build.sh
 ```
 
 The SDK must be a real, compatible Apple SDK supplied by the developer.
