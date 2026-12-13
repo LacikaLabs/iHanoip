@@ -9,8 +9,8 @@ HOST_TEST := build/host/test_core
 CPP_TEST := build/host/test_device_profile
 CORE_SOURCES := kernel/core/ih_memory.c boot/ih_boot.c drivers/core/ih_driver.c drivers/display/ih_display.c drivers/input/touch/ih_touch.c drivers/network/wifi/ih_wifi.c drivers/network/wifi/qualcomm/wcn3990/ih_wcn3990.c drivers/gpu/adreno/a618/ih_adreno618.c tests/test_core.c
 
-.PHONY: all check test cpp-test objc-check llvm-ir gpu clean host-multilang
-all: check test host-multilang gpu
+.PHONY: all check test cpp-test objc-check llvm-ir gpu clean host-multilang app-store-test
+all: check test host-multilang app-store-test gpu
 
 check:
 	$(PYTHON) tools/python/check_device.py
@@ -33,6 +33,9 @@ cpp-test: $(CPP_TEST)
 objc-check:
 	$(CLANG) -std=c11 -Wall -Wextra -Werror -fsyntax-only -x objective-c -I frameworks/foundation/objc frameworks/foundation/objc/IHDeviceProfile.m
 
+app-store-test:
+	$(MAKE) -C components/apple-id test objc-check
+
 llvm-ir:
 	mkdir -p build/llvm
 	$(CLANG) -std=c11 -O2 -S -emit-llvm -Idrivers/core -o build/llvm/ih_driver_registry.ll drivers/core/ih_driver.c
@@ -46,3 +49,4 @@ gpu:
 clean:
 	rm -rf build
 	$(MAKE) -C gpu clean
+	$(MAKE) -C components/apple-id clean
