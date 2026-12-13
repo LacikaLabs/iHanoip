@@ -1,0 +1,24 @@
+name: Apple Store Darwin Foundation tests
+
+on:
+  pull_request:
+    paths:
+      - "components/apple-id/**"
+      - ".github/workflows/apple-store-darwin.yml"
+  push:
+    branches:
+      - "feature/apple-store-http-client"
+    paths:
+      - "components/apple-id/**"
+      - ".github/workflows/apple-store-darwin.yml"
+
+jobs:
+  foundation-tests:
+    runs-on: macos-14
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Compile Foundation client and parser
+        run: make -C components/apple-id darwin-check
+      - name: Run catalog parser tests
+        run: make -C components/apple-id darwin-test
