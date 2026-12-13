@@ -1,0 +1,24 @@
+name: Apple Store compatibility tests
+
+on:
+  pull_request:
+    paths:
+      - "components/apple-id/**"
+      - "Makefile"
+      - ".github/workflows/apple-store-compat.yml"
+  push:
+    branches:
+      - "feature/apple-store-compat-foundation"
+    paths:
+      - "components/apple-id/**"
+      - "Makefile"
+      - ".github/workflows/apple-store-compat.yml"
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Run Apple account and Store compatibility tests
+        run: make app-store-test CC=clang CLANG=clang
