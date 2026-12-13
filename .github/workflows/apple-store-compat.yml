@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - "feature/apple-store-compat-foundation"
+      - "feature/apple-services-client"
     paths:
       - "components/apple-id/**"
       - "Makefile"
