@@ -12,7 +12,7 @@ if [[ -z "${XNU_SOURCE_DIR:-}" ]]; then
   exit 2
 fi
 
-"$CHECK" "$XNU_SOURCE_DIR"
+bash "$CHECK" "$XNU_SOURCE_DIR"
 
 if [[ -z "${SDKROOT:-}" || ! -d "$SDKROOT" ]]; then
   echo "ERROR: SDKROOT must point to a compatible Apple SDK directory." >&2
