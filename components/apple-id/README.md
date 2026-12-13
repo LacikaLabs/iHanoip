@@ -1,33 +1,23 @@
-# Apple account and Store compatibility boundary
+# Apple account and App Store compatibility boundary
 
-This is a host-testable compatibility foundation, not an App Store client.
+This component is an early compatibility layer. It does not claim full App Store support.
 
-## Included
+## Public catalog request support
 
-- Apple account state model that accepts state only from an explicitly
-  authorized provider adapter.
-- Storefront country-code validation for metadata received from a trusted
-  source; it does not invent or inject a storefront.
-- Store access checks that distinguish missing authorization from an
-  unavailable Apple service.
-- An Objective-C Mescal capability boundary that reports unavailable until a
-  legitimate, authorized signing provider exists.
-- An observation-only store integration file and portable host tests.
+- Builds correctly percent-encoded software-search URLs for Apple's public iTunes Search API at itunes.apple.com.
+- Uses the selected two-letter storefront country code.
+- Limits requests to software results and a maximum of 50 results.
+- Keeps HTTP transport and response parsing separate from URL construction.
 
-## Deliberately not implemented
+The public Search API provides app metadata. It is not Apple's private App Store client protocol and does not provide Apple ID sign-in, purchase authorization, app downloads, installation, receipts, or code-signing authorization. A Darwin-native HTTP transport and response parser remain separate integration work.
 
-- Apple ID credential collection or storage.
-- Private Apple API hooking or response replacement.
-- Fake media tokens, SAP/Mescal emulation, signature generation, or signing
-  bypasses.
-- App Store catalog browsing, purchase, download, or installation.
+## Account and security boundaries
 
-## Test
+- Account state is accepted only from an explicitly authorized provider.
+- No Apple ID passwords, session cookies, or private tokens are collected or stored by this component.
+- No private API hooking, fake media tokens, SAP/Mescal emulation, signature generation, or signing bypasses are implemented.
+- Authentication, purchasing, downloads, installation, and signing remain unavailable until legitimate platform providers and authorization exist.
 
-From the repository root:
+## Tests
 
-    make app-store-test
-
-The test validates local state and metadata logic only. A passing test does not
-demonstrate Apple service connectivity, code-signing compatibility, app
-installation, or operation on the Moto G60.
+From the repository root, run make app-store-test. Host tests validate local state and request construction only. They do not perform a network request or demonstrate Apple service connectivity, code signing, installation, or Moto G60 compatibility.
