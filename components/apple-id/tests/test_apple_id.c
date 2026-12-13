@@ -2,20 +2,11 @@
 #include "../include/ih_account.h"
 #include "../include/ih_storefront.h"
 #include "../include/ih_mescal.h"
+#include "../include/ih_store_service.h"
+#include "../include/ih_auth_service.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
-
-/* Service entry points are intentionally tested without an Apple backend. */
-typedef enum {
-    IH_STORE_RESULT_OK = 0,
-    IH_STORE_RESULT_INVALID_ARGUMENT,
-    IH_STORE_RESULT_AUTH_REQUIRED,
-    IH_STORE_RESULT_SERVICE_UNAVAILABLE
-} ih_store_result_t;
-ih_store_result_t ih_store_service_check_access(
-    const ih_apple_account_t *account,
-    const ih_storefront_t *storefront);
 
 int main(void)
 {
@@ -52,6 +43,11 @@ int main(void)
 
     assert(ih_mescal_get_status() == IH_MESCAL_UNAVAILABLE);
     assert(!ih_mescal_can_request_authorized_signature());
+
+    assert(ih_auth_service_query(&account) ==
+           IH_AUTH_RESULT_PROVIDER_UNAVAILABLE);
+    assert(account.state == IH_ACCOUNT_STATE_SERVICE_UNAVAILABLE);
+    assert(!ih_account_is_authenticated(&account));
     puts("iHanoip Apple ID compatibility tests: PASS");
     return 0;
 }
