@@ -1,12 +1,6 @@
-#include "../include/ih_apple_id.h"
+#include "../include/ih_auth_service.h"
 
-typedef enum {
-    IH_AUTH_RESULT_OK = 0,
-    IH_AUTH_RESULT_INVALID_ARGUMENT,
-    IH_AUTH_RESULT_PROVIDER_UNAVAILABLE
-} ih_auth_result_t;
-
-/* Credentials are deliberately not accepted or stored by this foundation. */
+/* No authorized Apple account provider is connected in this build. */
 ih_auth_result_t ih_auth_service_query(ih_apple_account_t *account)
 {
     if (account == 0) {
